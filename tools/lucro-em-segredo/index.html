@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061713">
+  <title>Lucro em Segredo | Guia gratuito e canal oficial</title>
+  <meta name="description" content="Descubra negócios que quase ninguém enxerga. Acesse gratuitamente o guia de 5 negócios e acompanhe o canal oficial de Lucro em Segredo.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Lucro em Segredo">
+  <meta property="og:description" content="5 negócios que quase ninguém enxerga. Baixe o guia gratuito e acompanhe o Sr. Mistério no YouTube.">
+  <meta property="og:image" content="./assets/capa-guia.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="./assets/sr-misterio.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #061411;
+      --surface: #10251e;
+      --gold: #f4ca71;
+      --gold-light: #ffe7a9;
+      --ivory: #f9f8ee;
+      --muted: #b1c9bf;
+      --stroke: #2e5143;
+      --emerald: #81d7ac;
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-synthesis: none;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% 0%, #163f2e 0%, transparent 55%),
+        radial-gradient(ellipse at 100% 55%, #103428 0%, transparent 48%),
+        var(--bg);
+      color: var(--ivory);
+      min-height: 100vh;
+      min-height: 100svh;
+    }
+    main {
+      width: min(100%, 556px);
+      margin: 0 auto;
+      padding: 46px 24px 30px;
+    }
+    header { text-align: center; margin: 0 auto 30px; }
+    .avatar {
+      width: 92px;
+      height: 92px;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto 15px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 5px #f4ca711a, 0 8px 35px #0008;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 5vw, 2.03rem);
+      letter-spacing: -.045em;
+      line-height: 1.12;
+      font-weight: 850;
+    }
+    h1 span { color: var(--gold); }
+    .intro {
+      margin: 10px auto 0;
+      color: var(--muted);
+      font-size: clamp(.9rem, 3.5vw, 1rem);
+      line-height: 1.55;
+      max-width: 340px;
+    }
+    .link-card {
+      background: linear-gradient(135deg, #172f24, #0c1b17 68%);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      padding: 21px;
+      box-shadow: 0 18px 38px #0003;
+    }
+    .guide-card {
+      border-color: #c7a35580;
+      position: relative;
+      overflow: hidden;
+    }
+    .guide-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 19%;
+      width: 62%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
+      pointer-events: none;
+    }
+    .guide-preview {
+      display: grid;
+      grid-template-columns: minmax(90px, 130px) 1fr;
+      gap: 19px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .cover {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid #a98b565e;
+      box-shadow: 5px 8px 25px #0009;
+    }
+    .guide-kicker {
+      color: var(--gold);
+      margin: 0 0 8px;
+      font-size: .73rem;
+      font-weight: 780;
+      letter-spacing: .095em;
+      text-transform: uppercase;
+    }
+    h2 {
+      font-size: clamp(1.12rem, 4.6vw, 1.46rem);
+      letter-spacing: -.03em;
+      line-height: 1.17;
+      margin: 0;
+    }
+    .guide-detail {
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.5;
+      margin: 10px 0 0;
+    }
+    .button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 15px 17px;
+      min-height: 53px;
+      border-radius: 13px;
+      text-decoration: none;
+      font-size: .98rem;
+      font-weight: 760;
+      line-height: 1.3;
+      transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+    .button-primary {
+      background: linear-gradient(115deg, #ffe6a8, #e6b655);
+      color: #192116;
+      box-shadow: 0 6px 23px #ddb15826;
+    }
+    .button-primary:hover { background: #ffe7af; box-shadow: 0 8px 28px #ddb15840; }
+    .button-primary:active, .social-link:active { transform: scale(.98); }
+    .arrow {
+      display: block;
+      width: 9px;
+      height: 9px;
+      flex: none;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+      margin: 0 3px 0 1px;
+    }
+    .direct-download {
+      display: block;
+      margin: 13px auto 0;
+      width: fit-content;
+      color: var(--muted);
+      font-size: .79rem;
+      text-underline-offset: 3px;
+    }
+    .direct-download:hover { color: var(--gold-light); }
+    .social-link {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-top: 14px;
+      padding: 17px 19px;
+      text-decoration: none;
+      color: var(--ivory);
+      border-radius: 18px;
+      border: 1px solid var(--stroke);
+      background: #10251e;
+      box-shadow: 0 8px 30px #0002;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .social-link:hover { border-color: var(--emerald); background: #17372b; }
+    .yt-icon {
+      width: 45px;
+      height: 45px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #3b2724;
+    }
+    .yt-icon b {
+      background: #f23a36;
+      width: 28px;
+      height: 20px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+    }
+    .yt-icon b::before {
+      content: "";
+      width: 0;
+      height: 0;
+      border-left: 8px solid white;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      margin-left: 2px;
+    }
+    .social-copy { flex: 1; }
+    .social-copy strong { display: block; font-size: 1rem; line-height: 1.3; }
+    .social-copy small { display: block; margin-top: 4px; font-size: .81rem; color: var(--muted); line-height: 1.3; }
+    .social-link .arrow { color: var(--emerald); }
+    a:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 4px; }
+    footer { margin-top: 29px; text-align: center; color: #a7bfb3; font-size: .75rem; line-height: 1.5; }
+    @media (max-width: 370px) {
+      main { padding: 30px 16px 24px; }
+      header { margin-bottom: 25px; }
+      .avatar { width: 80px; height: 80px; }
+      .link-card { padding: 16px; }
+      .guide-preview { grid-template-columns: minmax(75px, 92px) 1fr; gap: 13px; }
+      .guide-detail { font-size: .82rem; }
+      .guide-kicker { font-size: .66rem; }
+      .button { padding: 14px 13px; font-size: .9rem; }
+    }
+    @media (min-width: 768px) {
+      main { padding-top: 58px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img class="avatar" src="./assets/sr-misterio.png" width="92" height="92" alt="Sr. Mistério">
+      <h1>Lucro em <span>Segredo</span></h1>
+      <p class="intro">Oportunidades de negócio que quase ninguém enxerga.</p>
+    </header>
+
+    <section class="link-card guide-card" aria-labelledby="guide-title">
+      <div class="guide-preview">
+        <img class="cover" src="./assets/capa-guia.png" width="495" height="700" alt="Capa do guia 5 negócios que quase ninguém enxerga">
+        <div>
+          <p class="guide-kicker">Guia gratuito · 49 páginas</p>
+          <h2 id="guide-title">5 negócios que quase ninguém enxerga</h2>
+          <p class="guide-detail">Ideias para testar no Brasil, com passo a passo, clientes, preços, ferramentas e prompts.</p>
+        </div>
+      </div>
+      <a class="button button-primary" href="./assets/5-negocios-que-quase-ninguem-enxerga.pdf" target="_blank" rel="noopener">
+        <span>Acessar o guia gratuito</span><span class="arrow" aria-hidden="true"></span>
+      </a>
+      <a class="direct-download" href="./assets/5-negocios-que-quase-ninguem-enxerga.pdf" download>Baixar PDF diretamente</a>
+    </section>
+
+    <a class="social-link" href="https://www.youtube.com/@LucroEmSegredo" target="_blank" rel="noopener noreferrer">
+      <span class="yt-icon" aria-hidden="true"><b></b></span>
+      <span class="social-copy"><strong>Canal no YouTube</strong><small>Aprenda com o Sr. Mistério</small></span>
+      <span class="arrow" aria-hidden="true"></span>
+    </a>
+
+    <footer>Lucro em Segredo · Conteúdo educativo, sem promessa de ganhos.</footer>
+  </main>
+</body>
+</html>

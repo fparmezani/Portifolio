@@ -296,7 +296,7 @@ function esc(value) {
 
 // Escapa e pinta os marcadores [preencher: …].
 function rich(value) {
-  return esc(value).replace(/\[preencher:[^\]]*\]/gi, (match) => `<mark class="cv-todo">${match}</mark>`);
+  return esc(value).replace(/\[(?:preencher|fill in):[^\]]*\]/gi, (match) => `<mark class="cv-todo">${match}</mark>`);
 }
 
 function list(value) {
@@ -378,6 +378,7 @@ function section(title, body) {
 }
 
 function resumeHtml(resume) {
+  const english = resume.language === "en";
   const contact = resume.contact || {};
   const contactLine = [contact.email, contact.phone, contact.location, contact.linkedin, contact.github, contact.website]
     .filter(Boolean)
@@ -418,22 +419,22 @@ function resumeHtml(resume) {
     .join("");
 
   return `
-    <h1 class="cv-name">${rich(resume.name || "[preencher: seu nome]")}</h1>
+    <h1 class="cv-name">${rich(resume.name || (english ? "[fill in: your name]" : "[preencher: seu nome]"))}</h1>
     ${resume.headline ? `<p class="cv-headline">${rich(resume.headline)}</p>` : ""}
     ${contactLine ? `<p class="cv-contact">${contactLine}</p>` : ""}
-    ${section("Objetivo", resume.objective ? `<p>${rich(resume.objective)}</p>` : "")}
-    ${section("Resumo profissional", resume.summary ? `<p>${rich(resume.summary)}</p>` : "")}
-    ${section("Experiência profissional", experience)}
-    ${section("Competências técnicas", skills ? `<div class="cv-skills">${skills}</div>` : "")}
-    ${section("Formação acadêmica", education)}
-    ${section("Certificações e cursos", certs ? `<ul class="cv-list">${certs}</ul>` : "")}
-    ${section("Idiomas", languages ? `<p>${languages}</p>` : "")}
-    ${section("Projetos", projects ? `<ul class="cv-list">${projects}</ul>` : "")}
+    ${section(english ? "Objective" : "Objetivo", resume.objective ? `<p>${rich(resume.objective)}</p>` : "")}
+    ${section(english ? "Professional Summary" : "Resumo profissional", resume.summary ? `<p>${rich(resume.summary)}</p>` : "")}
+    ${section(english ? "Professional Experience" : "Experiência profissional", experience)}
+    ${section(english ? "Technical Skills" : "Competências técnicas", skills ? `<div class="cv-skills">${skills}</div>` : "")}
+    ${section(english ? "Education" : "Formação acadêmica", education)}
+    ${section(english ? "Certifications and Courses" : "Certificações e cursos", certs ? `<ul class="cv-list">${certs}</ul>` : "")}
+    ${section(english ? "Languages" : "Idiomas", languages ? `<p>${languages}</p>` : "")}
+    ${section(english ? "Projects" : "Projetos", projects ? `<ul class="cv-list">${projects}</ul>` : "")}
   `;
 }
 
 function countTodo() {
-  const marks = $("resume-sheet").textContent.match(/\[preencher:[^\]]*\]/gi) || [];
+  const marks = $("resume-sheet").textContent.match(/\[(?:preencher|fill in):[^\]]*\]/gi) || [];
   const count = marks.length;
   $("todo-count").textContent = count
     ? `${count} trecho(s) para completar`
@@ -443,6 +444,7 @@ function countTodo() {
 }
 
 function renderResume(report) {
+  $("resume-sheet").lang = report.resume?.language === "en" ? "en" : "pt-BR";
   $("resume-sheet").innerHTML = resumeHtml(report.resume || {});
   const todo = list(report.todo);
   $("todo-box").hidden = !todo.length;
@@ -726,7 +728,7 @@ function trackRewrite() {
 function resultSummary(report) {
   const score = Math.max(0, Math.min(100, Number(report.diagnosis && report.diagnosis.score) || 0));
   const changes = list(report.sections).reduce((total, item) => total + list(item.changes).length, 0);
-  const todo = (JSON.stringify(report.resume || {}).match(/\[preencher:/gi) || []).length;
+  const todo = (JSON.stringify(report.resume || {}).match(/\[(?:preencher|fill in):/gi) || []).length;
   const parts = [`Nota ${score}`, `${changes} troca(s) sugerida(s)`];
   parts.push(todo ? `currículo reescrito com ${todo} trecho(s) para você completar` : "currículo reescrito");
   return parts.join(" · ");
@@ -871,10 +873,14 @@ async function start(file, retomado = false) {
   mostrarPitch(true);
   setProgress(12, "Conta pronta. Enquanto reescrevo, o vídeo explica o livro.");
 
+  if (current !== run) return;
+  await limparPdfPendente();
+  if (current !== run) return;
+  clearJob();
+  clearResult();
   const credits = await esperarCreditos();
   if (current !== run) return;
   if (credits != null && credits < CUSTO) {
-    await limparPdfPendente();
     mostrarPitch(false);
     show("upload");
     checkBalance();
@@ -924,7 +930,6 @@ async function start(file, retomado = false) {
     }
     state.reason = error.message;
   }
-  await limparPdfPendente();
   refreshCredits();
   if (current !== run) return;
   state.done = true;
@@ -937,11 +942,12 @@ function resumeDocument() {
   const sheet = $("resume-sheet").cloneNode(true);
   sheet.removeAttribute("contenteditable");
   sheet.removeAttribute("id");
+  const label = sheet.lang === "en" ? "Resume" : "Currículo";
   const nameNode = sheet.querySelector(".cv-name");
-  const title = nameNode ? `Currículo - ${nameNode.textContent.trim()}` : "Currículo";
+  const title = nameNode ? `${label} - ${nameNode.textContent.trim()}` : label;
   return {
     title,
-    html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(title)}</title>
+    html: `<!doctype html><html lang="${sheet.lang}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>${RESUME_CSS}
 @page{size:A4;margin:14mm 14mm}
@@ -954,7 +960,7 @@ html,body{margin:0;background:#fff}
 function confirmTodo() {
   const count = countTodo();
   if (!count) return true;
-  return window.confirm(`Ainda há ${count} trecho(s) marcados com [preencher]. Clique neles no currículo para completar. Exportar assim mesmo?`);
+  return window.confirm(`Ainda há ${count} trecho(s) marcados para completar. Clique neles no currículo para completar. Exportar assim mesmo?`);
 }
 
 function exportPdf() {

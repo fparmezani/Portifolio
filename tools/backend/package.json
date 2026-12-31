@@ -8,14 +8,18 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build:auth": "esbuild browser-auth.js --bundle --format=esm --minify --outfile=../neon-auth.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
-    "@supabase/supabase-js": "^2.49.1",
     "express": "^4.21.2",
+    "jose": "^6.3.1",
     "pg": "^8.23.1",
-    "stripe": "^17.7.0",
-    "ws": "^8.23.4"
+    "stripe": "^17.7.0"
+  },
+  "devDependencies": {
+    "better-auth": "^1.7.32",
+    "esbuild": "^0.28.2"
   }
 }

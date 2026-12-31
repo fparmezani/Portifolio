@@ -1,28 +1,21 @@
-﻿# Publicação do Raio-X
+﻿# Neon Auth e PostgreSQL
 
-O backend usa Supabase por padrão. A URI local do Neon aponta para staging. Nunca envie o arquivo .env local para a Hostinger.
+O cliente usa Neon Auth com o cliente better-auth/client e o serviço gerenciado do Neon. O servidor valida os JWTs com o emissor e as chaves públicas da mesma branch configurada em NEON_DATABASE_URL. Os endereços públicos das duas branches estão em browser-auth.js. Após editar esse arquivo, execute npm run build:auth e publique também tools/neon-auth.js.
 
-## Conferência
+## Contas
 
-Na pasta tools/backend, com Node 22 ou superior, execute no PowerShell
+O login pelo Google usa o identificador persistente do provedor. No primeiro acesso após a migração, o servidor registra o UUID do Neon em auth.profile_identity, preservando o UUID antigo no perfil, no histórico e nos pagamentos. Nunca associe contas apenas por coincidência de e-mail. Em caso de conflito, verifique a identidade antes de qualquer intervenção.
 
-```powershell
-$env:NODE_EXTRA_CA_CERTS = "$env:LOCALAPPDATA\RaioX-Migration\supabase-ca.crt"
-node --env-file=.env check-migration.js
-```
+O esquema neon_auth é gerenciado pelo Neon. A tabela local auth.users contém apenas os UUIDs das contas da aplicação e mantém as chaves estrangeiras. Não a remova. As funções de crédito recebem o UUID do perfil em app.user_id dentro de cada transação.
 
-O script usa o pooler de São Paulo do projeto atual, verifica os IDs de autenticação, as quatro tabelas e as sequências em transações de leitura. Qualquer divergência interrompe a troca. A comparação não sincroniza dados nem valida senhas, funções ou políticas.
+## Configuração
 
-## Ordem de publicação
+Use a branch production para o domínio principal e www. O acesso de localhost fica restrito à branch staging. Mantenha a confirmação por código e a revogação de sessões ao redefinir a senha. Os usuários precisam entrar novamente após a troca.
 
-1. Confirmar no hPanel o app Node de api.fernandoparmezani.com.br e a raiz do domínio principal. O arquivo .hostinger/site.json aponta para outro site. Guardar cópia da versão publicada e configuração de ambiente.
-2. Publicar o conteúdo de api.zip na raiz do app Node, instalar com npm ci e iniciar com npm start. Preservar as credenciais existentes e usar DB_PROVIDER=supabase. Conferir /health e o retorno 401 de /me/profile sem token.
-3. Extrair web-delta.zip na raiz do domínio principal, preservando a pasta tools e todos os arquivos não incluídos. Invalidar cache. Testar login, perfil e saldo antes de trocar o banco.
-4. Pausar cadastros, gravações e novos checkouts. Aguardar análises em andamento. Garantir resposta temporária 503 aos webhooks durante a pausa e acompanhar reentregas no Stripe.
-5. Fazer backup atualizado. Repetir a auditoria com as gravações suspensas. Se houver diferenças, restaurar uma cópia atualizada em ambiente isolado e repetir a conferência. Nunca somar saldos ou reaplicar bônus.
-6. Criar uma branch production no Neon a partir da cópia validada. Usar a URI dessa branch para repetir a auditoria e configurar NEON_DATABASE_URL no app. Não copiar SUPABASE_DB_URL nem a chave administrativa do Neon. Manter as variáveis de Supabase Auth.
-7. Ativar DB_PROVIDER=neon, reiniciar e validar login, perfil e saldo. Liberar gravações e conferir os eventos Stripe pendentes por ID de sessão. Monitorar erros, débitos e reembolsos. O Supabase Auth continua criando perfis no banco antigo. Após a troca, o saldo oficial passa a ser o do Neon.
+Para testar com Node 22 ou superior, configure a URI de staging no arquivo .env, defina TEST_NEON_STAGING=1 e execute node --env-file=.env --test neon.test.js identity.test.js. Acesse /health e confirme auth igual a neon. Teste também um login Google antigo e confira saldo e histórico.
 
-## Retorno
+## Histórico
 
-Antes de qualquer gravação no Neon, retornar DB_PROVIDER para supabase e reiniciar. Depois de gravações, pausar as operações e reconciliar perfis, consentimentos, histórico e saldos por UUID e sessão Stripe antes de retornar. Não restaurar uma cópia antiga sobre dados novos.
+Os scripts check-migration.js e migrate-identities.mjs são exclusivos da transição a partir do Supabase. Não fazem parte da inicialização e não devem ser executados como sincronização após a troca. As contas novas são criadas diretamente no Neon. Não restaure uma cópia antiga sobre pagamentos novos.
+
+Uma reversão de autenticação exige preservar os vínculos criados após a migração, manter o PostgreSQL do Neon e revisar as contas novas. A versão anterior usava outro emissor de JWT. Nunca substitua o conjunto de variáveis da Hostinger por valores mascarados.

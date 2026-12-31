@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { adicionarCompra } from "./supabase.js";
+import { adicionarCompra } from "./credits.js";
 
 const CREDITS_PER_PACK = Number(process.env.STRIPE_CREDITS_PER_PACK) || 100;
 const PRICE_ID = process.env.STRIPE_PRICE_CREDITS || "price_1UQFwf9MowzYQLdMxF4tdtg9";

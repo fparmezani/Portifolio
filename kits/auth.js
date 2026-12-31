@@ -6,7 +6,7 @@ if (location.hostname === "kits.fernandoparmezani.com.br") {
 }
 
 export {
-  supabase,
+  sessaoAtual,
   toolsApiBase,
   accessToken,
   lerSaldoCreditos,
@@ -15,9 +15,9 @@ export {
   barraDoUsuario,
   registrarUso,
   normalizarWhatsapp,
-} from "../tools/auth.js";
+} from "../tools/auth.js?v=16";
 
-import { exigirCadastro as exigirCadastroShared } from "../tools/auth.js";
+import { exigirCadastro as exigirCadastroShared } from "../tools/auth.js?v=16";
 
 /** Login obrigatório nos kits; um único formulário; libera download na hora. */
 export function exigirCadastro({ origem }) {

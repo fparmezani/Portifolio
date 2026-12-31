@@ -1,16 +1,17 @@
 import { registerAccount } from "./account.js";
+import { requireUser } from "./identity.js";
 import express from "express";
 import { randomUUID } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { analyzeResume, RaioXError } from "./raio-x.js";
 import {
-  requireUser,
+
   getCredits,
   getCreditHistory,
   consumirCredito,
   reembolsarCredito,
-  supabaseConfigured,
-} from "./supabase.js";
+
+} from "./credits.js";
 import { createCreditsCheckout, handleStripeWebhook, stripeConfigured } from "./stripe-billing.js";
 import { assinaturaValida, descadastrar, paginaDescadastro } from "./descadastro.js";
 
@@ -83,10 +84,6 @@ const MSG_SEM_CREDITO =
   "Seus créditos não são suficientes. Compre mais créditos para continuar usando as ferramentas.";
 
 async function authOr401(req, res) {
-  if (!supabaseConfigured()) {
-    res.status(503).json({ error: "Créditos ainda não configurados no servidor." });
-    return null;
-  }
   let auth;
   try {
     auth = await requireUser(req);
@@ -110,7 +107,8 @@ app.get("/health", (_req, res) => {
   res.json({
     status: "ok",
     service: "tools-api",
-    credits: supabaseConfigured(),
+    credits: true,
+    auth: "neon",
     stripe: stripeConfigured(),
     stripe_mode: key.startsWith("sk_test_") ? "test" : key.startsWith("sk_live_") ? "live" : "unknown",
   });
@@ -271,10 +269,10 @@ app.get("/raio-x/:job", async (req, res) => {
 app.get("/email/sair", async (req, res) => {
   const userId = String(req.query.u || "");
   res.setHeader("Cache-Control", "no-store");
-  if (!assinaturaValida(userId, req.query.t)) {
-    return res.status(400).type("html").send(paginaDescadastro(false));
-  }
   try {
+    if (!await assinaturaValida(userId, req.query.t)) {
+      return res.status(400).type("html").send(paginaDescadastro(false));
+    }
     await descadastrar(userId);
     res.type("html").send(paginaDescadastro(true));
   } catch (error) {
@@ -285,6 +283,5 @@ app.get("/email/sair", async (req, res) => {
 
 app.listen(port, () => {
   console.log(`tools-api listening on ${port}`);
-  if (!supabaseConfigured()) console.warn("credits: SUPABASE_* incompleto");
   if (!stripeConfigured()) console.warn("stripe: STRIPE_SECRET_KEY ou WEBHOOK_SECRET ausente");
 });

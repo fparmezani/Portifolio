@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { pool, ensureProfile } from "./neon.js";
-import { consumirCredito, reembolsarCredito, getCredits, getCreditHistory } from "./supabase.js";
+import { consumirCredito, reembolsarCredito, getCredits, getCreditHistory } from "./credits.js";
 import { handleStripeWebhook } from "./stripe-billing.js";
 import { descadastrar } from "./descadastro.js";
 
 test("Neon staging: perfil, créditos, consentimento e webhook", { skip: process.env.TEST_NEON_STAGING !== "1" }, async () => {
-  assert.ok(pool);
+  assert.ok(new URL(process.env.NEON_DATABASE_URL).hostname.startsWith("ep-lucky-breeze-b6x1sfip"));
   const id = randomUUID();
   const user = { id, email: id + "@example.invalid" };
   try {

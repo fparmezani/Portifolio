@@ -2,13 +2,9 @@
 
 O código já está pronto. Ambiente e Stripe em **modo teste** primeiro.
 
-## 1) Supabase — SQL
+## 1) Neon
 
-No SQL Editor, rode (se ainda não rodou):
-
-`supabase/migrations/20261013_credits.sql`
-
-Isso cria `profiles.credits`, `credit_ledger`, triggers de +10 no cadastro e as RPCs.
+Use a branch de staging para testes. Verifique as tabelas profiles e credit_ledger, as funções de crédito e o vínculo auth.profile_identity.
 
 ## 2) Stripe — modo TEST
 
@@ -27,9 +23,7 @@ Só depois de validar o fluxo, troque para `sk_live_` + webhook Live + price Liv
 
 | Variável | Onde pegar |
 |---|---|
-| `SUPABASE_URL` | `https://….supabase.co` (**sem** `/rest/v1/`) |
-| `SUPABASE_ANON_KEY` | Settings → API (anon) |
-| `SUPABASE_SERVICE_ROLE_KEY` | service_role — **nunca** no front |
+| `NEON_DATABASE_URL` | Conexão da branch no console Neon |
 | `STRIPE_SECRET_KEY` | `sk_test_…` (teste) |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` do webhook Test |
 | `STRIPE_PRICE_CREDITS` | price de Test |

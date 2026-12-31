@@ -1,8 +1,8 @@
-// Cadastro único (Supabase Auth) + créditos — compartilhado por Tools e Kits.
+// Cadastro único (Neon Auth) + créditos — compartilhado por Tools e Kits.
 // Uso: const { user, perfil } = await exigirCadastro({ origem: "simulador" });
 // Kits: await exigirCadastro({ origem: "kit-…", contexto: "kit" });
 // WhatsApp nunca bloqueia desbloqueio; opcional só no form de e-mail dos kits.
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { auth } from "./neon-auth.js";
 
 // O login fica salvo por endereço: tools.* e kits.* vão para o domínio principal.
 if (location.hostname === "tools.fernandoparmezani.com.br") {
@@ -13,12 +13,9 @@ if (location.hostname === "kits.fernandoparmezani.com.br") {
   location.replace("https://fernandoparmezani.com.br/kits" + path + location.search + location.hash);
 }
 
-const SUPABASE_URL = "https://hrpmoshviubjrudawuuk.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Q-B_hBYinXx4cS055Aao0Q_2aUK0OHW";
 const PRIVACIDADE = new URL("privacidade.html", import.meta.url).href;
 const ACEITE_KEY = "auth:aceite";
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 function salvarAceiteLocal({ termos, ofertas }) {
   try {
@@ -69,6 +66,8 @@ function aceitePadrao() {
 }
 
 const ERROS = {
+  INVALID_EMAIL_OR_PASSWORD: "E-mail ou senha incorretos.",
+  USER_ALREADY_EXISTS: "Conta já cadastrada. Use Entrar.",
   "Invalid login credentials": "E-mail ou senha incorretos.",
   "User already registered": "Esse e-mail já tem conta. Use a aba Entrar.",
   "Email not confirmed": "Confirme seu e-mail pelo link que enviamos antes de entrar.",
@@ -89,34 +88,28 @@ const lembrarVolta = () => {
 };
 
 export async function sessaoAtual() {
-  const { data } = await supabase.auth.getSession();
-  return data.session ?? null;
+  const { data } = await auth.getSession();
+  return data ?? null;
 }
 
 export async function entrarComGoogle() {
   salvarAceiteLocal(aceitePadrao());
   lembrarVolta();
-  return supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: urlDeVolta() },
-  });
+  return auth.signIn.social({ provider: "google", callbackURL: urlDeVolta() });
 }
 
-export function esperarLogin() {
-  return new Promise((resolver) => {
-    let feito = false;
-    let sub = null;
-    const concluir = (session) => {
-      if (feito || !session) return;
-      feito = true;
-      sub?.subscription.unsubscribe();
-      resolver(session);
+export async function esperarLogin() {
+  // O retorno OAuth recarrega a página e retoma o PDF pendente.
+  return new Promise(resolve => {
+    const check = async () => {
+      const session = await sessaoAtual();
+      if (session) {
+        window.removeEventListener("focus", check);
+        resolve(session);
+      }
     };
-    const { data } = supabase.auth.onAuthStateChange((evento, session) => {
-      if (evento === "SIGNED_IN") concluir(session);
-    });
-    sub = data;
-    sessaoAtual().then(concluir);
+    window.addEventListener("focus", check);
+    check();
   });
 }
 
@@ -133,7 +126,7 @@ export async function ativarSessao(session) {
     const { error } = await accountRequest("consent", { ofertas });
     if (!error) perfil = await lerPerfil(session.user.id);
   }
-  return { user: session.user, perfil };
+  return { user: { ...session.user, id: perfil?.id ?? session.user.id }, perfil };
 }
 
 export function toolsApiBase() {
@@ -142,21 +135,24 @@ export function toolsApiBase() {
 }
 
 export async function accessToken() {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
+  const session = await sessaoAtual();
+  if (!session) return null;
+  const token = session.session.token;
+  if (token?.split(".").length === 3) return token;
+  return (await auth.token()).data?.token ?? null;
 }
 
 export async function accountRequest(path, body) {
   try {
     const token = await accessToken();
-    if (!token) throw new Error("Login necess?rio");
+    if (!token) throw new Error("Login necessário");
     const res = await fetch(toolsApiBase() + "/me/" + path, {
       method: body ? "POST" : "GET",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(15000),
     });
-    if (!res.ok) throw new Error("Conta indispon?vel");
+    if (!res.ok) throw new Error("Conta indisponível");
     return await res.json();
   } catch (error) {
     return { error };
@@ -288,9 +284,7 @@ function el(html) {
 function primeiroNome(perfil, user) {
   const bruto =
     perfil?.nome ||
-    user?.user_metadata?.nome ||
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
+    user?.name ||
     (user?.email || "").split("@")[0] ||
     "Conta";
   return String(bruto).trim().split(/\s+/)[0] || "Conta";
@@ -338,9 +332,6 @@ function formatarWhatsappDigitando(valor) {
 async function salvarWhatsapp(userId, whatsapp) {
   const limpo = normalizarWhatsapp(whatsapp);
   if (!limpo) return;
-  try {
-    await supabase.auth.updateUser({ data: { whatsapp: limpo } });
-  } catch { /* metadata é best-effort */ }
   try {
     await accountRequest("whatsapp", { whatsapp: limpo });
   } catch { /* coluna pode ainda não existir */ }
@@ -405,9 +396,7 @@ function telaCadastro(raiz, aoEntrar, { contexto = "tool", copy } = {}) {
     }));
 
   card.querySelector("[data-google]").addEventListener("click", async () => {
-    salvarAceiteLocal(aceitePadrao());
-    lembrarVolta();
-    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: urlDeVolta() } });
+    const { error } = await entrarComGoogle();
     if (error) avisar(traduzir(error));
   });
 
@@ -427,26 +416,11 @@ function telaCadastro(raiz, aoEntrar, { contexto = "tool", copy } = {}) {
     salvarAceiteLocal(aceite);
     lembrarVolta();
     const whatsappLimpo = whatsapp ? normalizarWhatsapp(whatsapp) : "";
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password: senha,
-      options: {
-        emailRedirectTo: urlDeVolta(),
-        data: {
-          nome,
-          ...(whatsappLimpo ? { whatsapp: whatsappLimpo } : {}),
-          aceite_termos: true,
-          aceite_ofertas: aceite.ofertas,
-          origem: raiz.dataset.origem,
-        },
-      },
-    });
+    const { error } = await auth.signUp.email({email, password: senha, name: nome});
     ocupado(criar, false);
     if (error) return avisar(traduzir(error));
     rastrear("CompleteRegistration", { content_name: raiz.dataset.origem || "tools" });
-    if (whatsappLimpo && data.user?.id) await salvarWhatsapp(data.user.id, whatsappLimpo);
-    if (data.session) return aoEntrar(data.session);
-    avisar(`Pronto! Enviamos um link de confirmação para ${email}. Abra o e-mail e clique no link para começar.`, true);
+    confirmar(email, false, whatsappLimpo);
   });
 
   const entrar = card.querySelector('[data-form="entrar"]');
@@ -454,47 +428,58 @@ function telaCadastro(raiz, aoEntrar, { contexto = "tool", copy } = {}) {
     e.preventDefault();
     const f = new FormData(entrar);
     ocupado(entrar, true);
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { error } = await auth.signIn.email({
       email: String(f.get("email")).trim(),
       password: String(f.get("senha")),
     });
     ocupado(entrar, false);
+    if (error?.code === "EMAIL_NOT_VERIFIED") return confirmar(String(f.get("email")).trim());
     if (error) return avisar(traduzir(error));
-    aoEntrar(data.session);
+    aoEntrar(await sessaoAtual());
   });
 
   card.querySelector("[data-esqueci]").addEventListener("click", async () => {
     const email = String(new FormData(entrar).get("email")).trim();
     if (!email.includes("@")) return avisar("Digite seu e-mail acima e clique de novo em Esqueci a senha.");
     lembrarVolta();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: urlDeVolta() });
-    avisar(error ? traduzir(error) : `Se existir uma conta com ${email}, você vai receber um link para criar uma nova senha.`, !error);
+    const { error } = await auth.emailOtp.sendVerificationOtp({ email, type: "forget-password" });
+    if (error) return avisar(traduzir(error));
+    confirmar(email, true);
   });
-}
 
-function telaNovaSenha(raiz, aoTerminar) {
-  const card = el(`
-    <section class="auth-card">
-      <h2>Crie uma nova senha</h2>
-      <form class="auth-form" novalidate>
-        <label>Nova senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required></label>
-        <button class="btn btn-primary" type="submit">Salvar e continuar</button>
-      </form>
-      <p class="auth-msg" role="alert"></p>
-    </section>`);
-  raiz.replaceChildren(card);
-  card.querySelector("form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const senha = String(new FormData(e.target).get("senha"));
-    const msg = card.querySelector(".auth-msg");
-    if (senha.length < 8) { msg.textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
-    const { error } = await supabase.auth.updateUser({ password: senha });
-    if (error && error.code !== "same_password" && !/different from the old password/i.test(error.message || "")) {
-      msg.textContent = traduzir(error);
-      return;
-    }
-    aoTerminar();
-  });
+  function confirmar(email, reset = false, whatsapp = "") {
+    const form = el(`<form class="auth-form">
+      <label>Código enviado ao e-mail<input name="otp" inputmode="numeric" autocomplete="one-time-code" required></label>
+      ${reset ? '<label>Nova senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required></label>' : ''}
+      <button class="btn btn-primary" type="submit">Confirmar</button>
+      <button type="button" data-voltar>Voltar</button>
+    </form>`);
+    card.replaceChildren(form, msg);
+    avisar("Confira o código enviado para " + email + ".", true);
+    form.querySelector("[data-voltar]").onclick = () => telaCadastro(raiz, aoEntrar, {contexto, copy});
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const fields = new FormData(form);
+      const otp = String(fields.get("otp")).trim();
+      ocupado(form,true);
+      try {
+        const {error} = reset
+          ? await auth.emailOtp.resetPassword({email,otp,password:String(fields.get("senha"))})
+          : await auth.emailOtp.verifyEmail({email,otp});
+        if (error) return avisar("Código inválido ou expirado. Volte para solicitar outro.");
+        if (reset) {
+          telaCadastro(raiz,aoEntrar,{contexto,copy});
+          raiz.querySelector('[data-aba="entrar"]').click();
+          raiz.querySelector(".auth-msg").textContent="Senha alterada. Entre com a nova senha.";
+          return;
+        }
+        const session=await sessaoAtual();
+        if (!session) return avisar("E-mail confirmado. Volte para entrar.");
+        if (whatsapp) await salvarWhatsapp(session.user.id,whatsapp);
+        await aoEntrar(session);
+      } finally { ocupado(form,false); }
+    };
+  }
 }
 
 async function lerPerfil(userId) {
@@ -514,7 +499,6 @@ export function exigirCadastro({ origem, contexto = "tool", copy } = {}) {
   const app = document.querySelector("#app");
   raiz.dataset.origem = origem;
 
-  const recuperando = location.hash.includes("type=recovery");
 
   return new Promise((resolver) => {
     let liberado = false;
@@ -534,15 +518,6 @@ export function exigirCadastro({ origem, contexto = "tool", copy } = {}) {
       resolver(out);
     };
 
-    supabase.auth.onAuthStateChange((evento, session) => {
-      if (evento === "PASSWORD_RECOVERY") {
-        telaNovaSenha(raiz, () => liberar(session));
-        return;
-      }
-      if (evento === "SIGNED_IN" && !recuperando) setTimeout(() => liberar(session), 0);
-    });
-
-    // Sem resposta do Supabase (fora do ar, rede): mostra aviso em vez de página em branco.
     const indisponivel = () => {
       if (liberado) return;
       app.hidden = true;
@@ -551,15 +526,10 @@ export function exigirCadastro({ origem, contexto = "tool", copy } = {}) {
     };
     const espera = setTimeout(indisponivel, 10000);
 
-    supabase.auth.getSession().then(({ data, error }) => {
+    auth.getSession().then(({ data, error }) => {
       clearTimeout(espera);
-      if (!data.session && error) return indisponivel();
-      if (recuperando && data.session) {
-        app.hidden = true;
-        raiz.hidden = false;
-        return telaNovaSenha(raiz, () => liberar(data.session));
-      }
-      if (data.session) return liberar(data.session);
+      if (error) return indisponivel();
+      if (data) return liberar(data);
       app.hidden = true;
       raiz.hidden = false;
       telaCadastro(raiz, liberar, { contexto, copy });
@@ -678,7 +648,7 @@ export function barraDoUsuario(user, perfilHint = null) {
   });
 
   item.querySelector("[data-sair]").addEventListener("click", async () => {
-    await supabase.auth.signOut();
+    await auth.signOut();
     location.reload();
   });
   item.querySelector("[data-comprar]").addEventListener("click", () => {

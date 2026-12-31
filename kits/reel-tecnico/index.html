@@ -84,7 +84,7 @@
   </footer>
   <script src="../chrome.js"></script>
   <script type="module">
-    import { exigirCadastro, barraDoUsuario, registrarUso } from "../auth.js";
+    import { exigirCadastro, barraDoUsuario, registrarUso } from "../auth.js?v=16";
 
     // Hub → esta página: se logado, downloads na hora; senão, um único popup e liberou.
     const { user } = await exigirCadastro({ origem: "kit-reel-tecnico" });

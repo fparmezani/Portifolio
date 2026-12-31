@@ -12,7 +12,7 @@ import {
   entrarComGoogle,
   esperarLogin,
   ativarSessao,
-} from "../auth.js?v=15";
+} from "../auth.js?v=16";
 
 const CHECKOUT = "https://pay.cakto.com.br/dv7g5sp_1090093";
 const SCAN_MS = 2800;
@@ -1011,10 +1011,7 @@ if (pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 }
 
-if (location.hash.includes("type=recovery")) {
-  const { user, perfil } = await exigirCadastro({ origem: "ats" });
-  ligarConta(user, perfil);
-}
+
 
 const sessionAberta = await sessaoAtual();
 if (sessionAberta) {

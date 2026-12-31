@@ -1,39 +1,22 @@
-import { pool, useNeon } from "./neon.js";
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { adminClient } from "./supabase.js";
+import {pool} from "./neon.js";
+import {createHash} from "node:crypto";
 
-// Link "sair da lista" assinado: sem login, mas ninguém descadastra outra pessoa trocando o id.
 const BASE = process.env.PUBLIC_API_URL || "https://api.fernandoparmezani.com.br";
-
-function segredo() {
-  const s = process.env.EMAIL_UNSUB_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!s) throw new Error("EMAIL_UNSUB_SECRET/SUPABASE_SERVICE_ROLE_KEY missing");
-  return s;
+export async function linkDescadastro(userId) {
+  const {rows:[link]} = await pool.query("SELECT optout FROM auth.profile_identity WHERE profile_id=$1",[userId]);
+  if (!link) throw Error("Perfil não encontrado");
+  return BASE+"/email/sair?u="+encodeURIComponent(userId)+"&t="+link.optout;
 }
 
-function assinar(userId) {
-  return createHmac("sha256", segredo()).update(`sair:${userId}`).digest("base64url");
-}
-
-/** Link para colocar no rodapé de todo e-mail de conteúdo ou oferta. */
-export function linkDescadastro(userId) {
-  return `${BASE}/email/sair?u=${encodeURIComponent(userId)}&t=${assinar(userId)}`;
-}
-
-export function assinaturaValida(userId, token) {
-  if (!userId || !token) return false;
-  const esperado = Buffer.from(assinar(userId));
-  const recebido = Buffer.from(String(token));
-  return esperado.length === recebido.length && timingSafeEqual(esperado, recebido);
+export async function assinaturaValida(userId, token) {
+  if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(userId) || typeof token!=="string") return false;
+  const hash=createHash("sha256").update(token).digest("hex");
+  const result=await pool.query("SELECT 1 FROM auth.profile_identity WHERE profile_id=$1 AND (optout::text=$2 OR legacy_optout_hash=$3)",[userId,token,hash]);
+  return result.rowCount===1;
 }
 
 export async function descadastrar(userId) {
-  if (useNeon) return pool.query("UPDATE public.profiles SET aceite_ofertas=false, aceite_ofertas_em=NULL WHERE id=$1", [userId]);
-  const { error } = await adminClient()
-    .from("profiles")
-    .update({ aceite_ofertas: false, aceite_ofertas_em: null })
-    .eq("id", userId);
-  if (error) throw error;
+  await pool.query("UPDATE public.profiles SET aceite_ofertas=false, aceite_ofertas_em=NULL WHERE id=$1", [userId]);
 }
 
 export function paginaDescadastro(ok) {

@@ -89,9 +89,9 @@
   </footer>
   <script src="chrome.js"></script>
   <script type="module">
-    import { supabase, barraDoUsuario } from "./auth.js";
-    const { data } = await supabase.auth.getSession();
-    if (data.session) barraDoUsuario(data.session.user);
+    import { sessaoAtual, barraDoUsuario } from "./auth.js?v=16";
+    const session = await sessaoAtual();
+    if (session) barraDoUsuario(session.user);
   </script>
 
   <!-- LinkedIn Insight Tag -->

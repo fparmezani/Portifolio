@@ -16,6 +16,8 @@ Para testar com Node 22 ou superior, configure a URI de staging no arquivo .env,
 
 ## Histórico
 
-Os scripts check-migration.js e migrate-identities.mjs são exclusivos da transição a partir do Supabase. Não fazem parte da inicialização e não devem ser executados como sincronização após a troca. As contas novas são criadas diretamente no Neon. Não restaure uma cópia antiga sobre pagamentos novos.
+A transição a partir do Supabase terminou em 31/12/2026. Os scripts usados nela, as migrações SQL e os modelos de e-mail antigos continuam no histórico do Git, até o commit 85a687c. Não restaure uma cópia antiga sobre pagamentos novos.
+
+A estrutura atual do banco está em schema.sql. Atualize esse arquivo sempre que alterar tabelas, funções ou políticas. No plano gratuito atual, o Neon guarda só 6 horas de histórico para restauração, portanto faça um pg_dump antes de mudanças no banco.
 
 Uma reversão de autenticação exige preservar os vínculos criados após a migração, manter o PostgreSQL do Neon e revisar as contas novas. A versão anterior usava outro emissor de JWT. Nunca substitua o conjunto de variáveis da Hostinger por valores mascarados.

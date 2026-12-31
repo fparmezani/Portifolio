@@ -50,7 +50,7 @@ function limparAceiteLocal() {
 async function aplicarAceitePendente() {
   const pendente = lerAceiteLocal();
   if (!pendente?.termos) return false;
-  const { error } = await supabase.rpc("registrar_aceite", { ofertas: Boolean(pendente.ofertas) });
+  const { error } = await accountRequest("consent", { ofertas: Boolean(pendente.ofertas) });
   if (error) return false;
   limparAceiteLocal();
   return true;
@@ -130,7 +130,7 @@ export async function ativarSessao(session) {
   }
   if (perfil && !perfil.aceite_termos_em) {
     const { ofertas } = aceitePadrao();
-    const { error } = await supabase.rpc("registrar_aceite", { ofertas });
+    const { error } = await accountRequest("consent", { ofertas });
     if (!error) perfil = await lerPerfil(session.user.id);
   }
   return { user: session.user, perfil };
@@ -144,6 +144,23 @@ export function toolsApiBase() {
 export async function accessToken() {
   const { data } = await supabase.auth.getSession();
   return data.session?.access_token ?? null;
+}
+
+export async function accountRequest(path, body) {
+  try {
+    const token = await accessToken();
+    if (!token) throw new Error("Login necess?rio");
+    const res = await fetch(toolsApiBase() + "/me/" + path, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) throw new Error("Conta indispon?vel");
+    return await res.json();
+  } catch (error) {
+    return { error };
+  }
 }
 
 export async function lerSaldoCreditos() {
@@ -325,7 +342,7 @@ async function salvarWhatsapp(userId, whatsapp) {
     await supabase.auth.updateUser({ data: { whatsapp: limpo } });
   } catch { /* metadata é best-effort */ }
   try {
-    await supabase.from("profiles").update({ whatsapp: limpo }).eq("id", userId);
+    await accountRequest("whatsapp", { whatsapp: limpo });
   } catch { /* coluna pode ainda não existir */ }
 }
 
@@ -481,7 +498,8 @@ function telaNovaSenha(raiz, aoTerminar) {
 }
 
 async function lerPerfil(userId) {
-  const { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  const { data, error } = await accountRequest("profile");
+  if (error) throw error;
   return data;
 }
 
@@ -503,7 +521,13 @@ export function exigirCadastro({ origem, contexto = "tool", copy } = {}) {
     const liberar = async (session) => {
       if (liberado || !session) return;
       liberado = true;
-      const out = await ativarSessao(session);
+      let out;
+      try {
+        out = await ativarSessao(session);
+      } catch {
+        liberado = false;
+        return indisponivel();
+      }
       raiz.hidden = true;
       app.hidden = false;
       history.replaceState(null, "", location.pathname + location.search);
@@ -696,6 +720,6 @@ export function barraDoUsuario(user, perfilHint = null) {
 /** Guarda o uso da ferramenta para segmentar campanhas. Falha em silêncio. */
 export async function registrarUso(ferramenta, evento, detalhes = {}) {
   try {
-    await supabase.from("uso_ferramentas").insert({ ferramenta, evento, detalhes });
+    await accountRequest("usage", { ferramenta, evento, detalhes });
   } catch { /* uso é métrica, não pode travar a ferramenta */ }
 }

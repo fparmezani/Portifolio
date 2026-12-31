@@ -2,13 +2,13 @@ import {
   exigirCadastro,
   barraDoUsuario,
   registrarUso,
-  supabase,
+  accountRequest,
   consumirCreditoFerramenta,
   mensagemSemCreditosHtml,
   ligarCtaCompra,
   atualizarSaldoBarra,
   lerSaldoCreditos,
-} from "../auth.js?v=13";
+} from "../auth.js?v=15";
 
 const POR_SIMULADO = 10;
 const MINUTOS_PADRAO = 8;
@@ -107,13 +107,13 @@ function salvarVistasLocais() {
 }
 async function carregarVistas() {
   lerVistasLocais().forEach((id) => estado.vistas.add(id));
-  const { data } = await supabase.from("simulador_vistas").select("pergunta_id");
+  const { data } = await accountRequest("views");
   (data ?? []).forEach((r) => estado.vistas.add(r.pergunta_id));
 }
 function marcarVista(id) {
   estado.vistas.add(id);
   salvarVistasLocais();
-  supabase.from("simulador_vistas").upsert({ user_id: estado.userId, pergunta_id: id }, { onConflict: "user_id,pergunta_id", ignoreDuplicates: true }).then(() => {});
+  void accountRequest("views", { pergunta_id: id });
 }
 
 // ---------- sorteio: inéditas primeiro, nível escolhido primeiro ----------

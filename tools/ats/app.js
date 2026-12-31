@@ -12,7 +12,7 @@ import {
   entrarComGoogle,
   esperarLogin,
   ativarSessao,
-} from "../auth.js?v=14";
+} from "../auth.js?v=15";
 
 const CHECKOUT = "https://pay.cakto.com.br/dv7g5sp_1090093";
 const SCAN_MS = 2800;

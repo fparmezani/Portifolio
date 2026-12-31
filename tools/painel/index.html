@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <!-- Página privada: sem Analytics nem pixels, para não contar as visitas do dono. -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel | Fernando Parmezani</title>
+  <meta name="theme-color" content="#020814" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fernandoparmezani.com.br/styles.css" />
+  <link rel="stylesheet" href="../tools.css?v=21" />
+  <link rel="stylesheet" href="../auth.css?v=7" />
+  <link rel="stylesheet" href="painel.css?v=1" />
+</head>
+<body>
+  <div class="site-bg" aria-hidden="true"></div>
+  <header class="header">
+    <a class="brand" href="https://fernandoparmezani.com.br/">
+      <img src="https://fernandoparmezani.com.br/assets/logotipo.png" alt="Fernando Parmezani" class="brand-logo">
+      <span>Fernando Parmezani</span>
+    </a>
+    <nav class="nav" aria-label="Navegação">
+      <a href="https://fernandoparmezani.com.br/">Início</a>
+      <a href="../">Ferramentas</a>
+    </nav>
+  </header>
+
+  <main class="tools-main painel">
+    <div class="container">
+      <div id="auth-gate" hidden></div>
+      <div id="app" hidden>
+        <h1>Painel das ferramentas</h1>
+        <form class="p-filtros" id="filtros">
+          <fieldset>
+            <legend class="p-oculto">Período</legend>
+            <label><input type="radio" name="dias" value="7"><span>7 dias</span></label>
+            <label><input type="radio" name="dias" value="30" checked><span>30 dias</span></label>
+            <label><input type="radio" name="dias" value="90"><span>90 dias</span></label>
+          </fieldset>
+          <label class="p-meus"><input type="checkbox" name="meus" value="1"> Incluir meus próprios testes</label>
+        </form>
+        <p class="p-erro" id="erro" role="alert"></p>
+        <div id="numeros" hidden>
+          <dl class="p-tiles" id="tiles"></dl>
+          <div class="p-graficos">
+            <section class="p-card"><h2>Cadastros por dia</h2><div data-grafico="cadastros"></div></section>
+            <section class="p-card"><h2>Análises concluídas por dia</h2><div data-grafico="analises"></div></section>
+          </div>
+          <section class="p-card">
+            <h2>Caminho de quem se cadastrou no período</h2>
+            <ol class="p-jornada" id="jornada"></ol>
+          </section>
+          <details class="p-card">
+            <summary>Ver os números dia a dia</summary>
+            <div class="p-rolagem"><table>
+              <thead><tr><th scope="col">Dia</th><th scope="col">Cadastros</th><th scope="col">Raio-X</th><th scope="col">Falhas devolvidas</th><th scope="col">Simulados</th><th scope="col">Créditos usados</th><th scope="col">Créditos comprados</th></tr></thead>
+              <tbody id="tabela"></tbody>
+            </table></div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div class="p-dica" id="dica" hidden></div>
+  <script src="../chrome.js"></script>
+  <script type="module" src="painel.js?v=1"></script>
+</body>
+</html>

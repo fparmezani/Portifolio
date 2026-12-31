@@ -1,4 +1,5 @@
 import { registerAccount } from "./account.js";
+import { registerPainel } from "./painel.js";
 import { requireUser } from "./identity.js";
 import express from "express";
 import { randomUUID } from "node:crypto";
@@ -101,6 +102,7 @@ async function authOr401(req, res) {
 }
 
 registerAccount(app, authOr401);
+registerPainel(app, authOr401);
 
 app.get("/health", (_req, res) => {
   const key = process.env.STRIPE_SECRET_KEY || "";

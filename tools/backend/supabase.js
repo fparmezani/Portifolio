@@ -1,3 +1,4 @@
+import * as db from "./neon.js";
 import { createClient } from "@supabase/supabase-js";
 import WebSocket from "ws";
 
@@ -43,18 +44,21 @@ export async function requireUser(req) {
   const admin = adminClient();
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data?.user) return null;
+  if (db.useNeon) await db.ensureProfile(data.user);
   return { user: data.user, token };
 }
 
 export async function getCredits(userId) {
+  if (db.useNeon) return (await db.scalar("SELECT credits AS result FROM public.profiles WHERE id=$1", [userId])) ?? 0;
   const admin = adminClient();
   const { data, error } = await admin.from("profiles").select("credits").eq("id", userId).maybeSingle();
   if (error) throw error;
   return data?.credits ?? 0;
 }
 
-export async function consumirCredito(token, ferramenta, quantidade = 1) {
-  const client = userClient(token);
+export async function consumirCredito(auth, ferramenta, quantidade = 1) {
+  if (db.useNeon) return db.consume(auth.user.id, ferramenta, quantidade);
+  const client = userClient(auth.token);
   const { data, error } = await client.rpc("consumir_credito", { p_ferramenta: ferramenta, p_quantidade: quantidade });
   if (error) {
     const msg = String(error.message || "");
@@ -69,6 +73,7 @@ export async function consumirCredito(token, ferramenta, quantidade = 1) {
 }
 
 export async function reembolsarCredito(userId, ferramenta, quantidade = 1) {
+  if (db.useNeon) return db.scalar("SELECT public.reembolsar_credito($1,$2,$3) AS result", [userId, ferramenta, quantidade]);
   const admin = adminClient();
   const { data, error } = await admin.rpc("reembolsar_credito", {
     p_user_id: userId,
@@ -80,6 +85,7 @@ export async function reembolsarCredito(userId, ferramenta, quantidade = 1) {
 }
 
 export async function adicionarCompra(userId, quantidade, stripeSessionId) {
+  if (db.useNeon) return db.purchase(userId, quantidade, stripeSessionId);
   const admin = adminClient();
   const { data, error } = await admin.rpc("adicionar_creditos_compra", {
     p_user_id: userId,
@@ -91,6 +97,8 @@ export async function adicionarCompra(userId, quantidade, stripeSessionId) {
 }
 
 export async function getCreditHistory(userId, limit = 50) {
+  if (db.useNeon) return (await db.pool.query(
+    "SELECT id, delta, reason, ferramenta, stripe_session_id, created_at FROM public.credit_ledger WHERE user_id=$1 ORDER BY created_at DESC LIMIT $2", [userId, limit])).rows;
   const admin = adminClient();
   const { data, error } = await admin
     .from("credit_ledger")

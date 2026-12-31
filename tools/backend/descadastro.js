@@ -1,3 +1,4 @@
+import { pool, useNeon } from "./neon.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { adminClient } from "./supabase.js";
 
@@ -27,6 +28,7 @@ export function assinaturaValida(userId, token) {
 }
 
 export async function descadastrar(userId) {
+  if (useNeon) return pool.query("UPDATE public.profiles SET aceite_ofertas=false, aceite_ofertas_em=NULL WHERE id=$1", [userId]);
   const { error } = await adminClient()
     .from("profiles")
     .update({ aceite_ofertas: false, aceite_ofertas_em: null })

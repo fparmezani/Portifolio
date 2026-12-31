@@ -1,3 +1,4 @@
+import { registerAccount } from "./account.js";
 import express from "express";
 import { randomUUID } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
@@ -102,6 +103,8 @@ async function authOr401(req, res) {
   return auth;
 }
 
+registerAccount(app, authOr401);
+
 app.get("/health", (_req, res) => {
   const key = process.env.STRIPE_SECRET_KEY || "";
   res.json({
@@ -143,7 +146,7 @@ app.post("/simulador/consumir", async (req, res) => {
   const auth = await authOr401(req, res);
   if (!auth) return;
   try {
-    const credits = await consumirCredito(auth.token, "simulador");
+    const credits = await consumirCredito(auth, "simulador");
     res.setHeader("Cache-Control", "no-store");
     res.json({ credits });
   } catch (error) {
@@ -228,7 +231,7 @@ app.post("/raio-x", async (req, res) => {
   }
 
   try {
-    await consumirCredito(auth.token, "raio-x", RAIO_X_CUSTO);
+    await consumirCredito(auth, "raio-x", RAIO_X_CUSTO);
   } catch (error) {
     if (error && error.code === "insufficient_credits") {
       return res.status(402).json({ error: MSG_SEM_CREDITO, code: "insufficient_credits" });

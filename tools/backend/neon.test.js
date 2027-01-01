@@ -36,6 +36,8 @@ test("Neon staging: perfil, créditos, consentimento e webhook", { skip: process
       assert.equal(me.whatsapp,"5511999999999");
       assert.equal(me.aceite_ofertas,true);
       await call("usage", {ferramenta:"raio-x",evento:"test"});
+      await call("usage", {ferramenta:"kit-reel-tecnico",evento:"desbloqueou"});
+      assert.equal((await pool.query("SELECT 1 FROM uso_ferramentas WHERE user_id=$1 AND ferramenta='kit-reel-tecnico'",[id])).rowCount,1);
       await call("views", {pergunta_id:"test"});
       await call("views", {pergunta_id:"test"});
       assert.deepEqual(await call("views"),[{pergunta_id:"test"}]);

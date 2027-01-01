@@ -30,7 +30,7 @@ export function registerAccount(app, authenticate) {
     return pool.query("UPDATE profiles SET whatsapp=$2 WHERE id=$1", [id, whatsapp]);
   });
   route("post", "usage", (id, { ferramenta, evento, detalhes = {} }) => {
-    check(["simulador","raio-x"].includes(ferramenta) && typeof evento === "string" && evento.length <= 200);
+    check(["simulador","raio-x","kit-reel-tecnico"].includes(ferramenta) && typeof evento === "string" && evento.length <= 200);
     return pool.query("INSERT INTO uso_ferramentas(user_id,ferramenta,evento,detalhes) VALUES ($1,$2,$3,$4)",
       [id, ferramenta, evento, JSON.stringify(detalhes)]);
   });

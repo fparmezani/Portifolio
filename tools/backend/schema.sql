@@ -393,7 +393,7 @@ CREATE TABLE public.uso_ferramentas (
     evento text NOT NULL,
     detalhes jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT uso_ferramentas_ferramenta_check CHECK ((ferramenta = ANY (ARRAY['simulador'::text, 'raio-x'::text])))
+    CONSTRAINT uso_ferramentas_ferramenta_check CHECK ((ferramenta = ANY (ARRAY['simulador'::text, 'raio-x'::text, 'kit-reel-tecnico'::text])))
 );
 
 
